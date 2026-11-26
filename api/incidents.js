@@ -1,5 +1,6 @@
 const { ObjectId } = require('mongodb');
 const { connectToDatabase } = require('./db');
+const { requireRole } = require('./auth');
 
 const SEED_INCIDENTS = [
   {
@@ -59,7 +60,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
+    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization'
   );
 
   if (req.method === 'OPTIONS') {
@@ -100,6 +101,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
+      if (!requireRole(req, res, ['admin', 'traffic_manager'])) return;
       const { id } = req.query;
       if (!id) {
         return res.status(400).json({ success: false, error: 'Missing incident id' });
@@ -115,6 +117,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'PATCH') {
+      if (!requireRole(req, res, ['admin', 'traffic_manager'])) return;
       const { id, status } = req.body || {};
       if (!id || !status) {
         return res.status(400).json({ success: false, error: 'Missing id or status' });

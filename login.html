@@ -78,14 +78,17 @@
     const form = document.getElementById('loginForm');
     const errorBox = document.getElementById('loginErrorMsg');
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const userType = document.getElementById('userType').value;
       const username = document.getElementById('username').value;
       const password = document.getElementById('password').value;
 
       // The user type selected above is what defines the access level
-      const result = window.UrbanFlowData.authenticate(userType, username, password);
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      const result = await window.UrbanFlowData.authenticate(userType, username, password);
+      submitBtn.disabled = false;
 
       if (result.success) {
         errorBox.style.display = 'none';

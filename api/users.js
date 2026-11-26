@@ -1,5 +1,6 @@
 const { ObjectId } = require('mongodb');
 const { connectToDatabase } = require('./db');
+const { requireRole } = require('./auth');
 
 const SEED_USERS = [
   {
@@ -16,16 +17,19 @@ const SEED_USERS = [
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', true);
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,DELETE');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
+    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization'
   );
 
   if (req.method === 'OPTIONS') {
     res.status(200).end();
     return;
   }
+
+  // Only the admin can see or remove users
+  if (!requireRole(req, res, ['admin'])) return;
 
   try {
     const { db } = await connectToDatabase();
@@ -41,24 +45,6 @@ module.exports = async function handler(req, res) {
         users = await collection.find({}).toArray();
       }
       return res.status(200).json({ success: true, data: users });
-    }
-
-    if (req.method === 'POST') {
-      const { displayName, role, roleTitle, accessLevel, permissions } = req.body || {};
-      if (!displayName || !role) {
-        return res.status(400).json({ success: false, error: 'Name and role are required' });
-      }
-      const newUser = {
-        displayName,
-        role,
-        roleTitle: roleTitle || (role === 'admin' ? 'Administrator' : role === 'traffic_manager' ? 'Traffic Authority' : 'Commuter'),
-        accessLevel: accessLevel || (role === 'admin' ? 'Full Root Admin' : 'Standard User'),
-        permissions: permissions || 'Standard permissions',
-        status: 'Active',
-        createdAt: new Date().toISOString()
-      };
-      const result = await collection.insertOne(newUser);
-      return res.status(201).json({ success: true, insertedId: result.insertedId, user: newUser });
     }
 
     if (req.method === 'DELETE') {

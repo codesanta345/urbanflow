@@ -179,6 +179,7 @@
   
 
   <script src="data.js"></script>
+  <script>UrbanFlowData.requireRole(['admin']);</script>
   <script src="script.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -269,11 +270,12 @@
 
     async function verifyIncident(id) {
       try {
-        await fetch(`/api/incidents?id=${encodeURIComponent(id)}`, {
+        const res = await window.UrbanFlowData.authFetch('/api/incidents', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: 'Verified' })
+          body: JSON.stringify({ id, status: 'Verified' })
         });
+        if (!res.ok) throw new Error('Not allowed');
         showToast('Verified', 'Incident marked as verified in MongoDB.');
       } catch (err) {
         showToast('Notice', 'Incident verified in local session only.');
@@ -284,11 +286,11 @@
     async function resolveIncident(id) {
       if (!confirm('Are you sure you want to delete this incident?')) return;
       try {
-        await fetch(`/api/incidents?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+        const res = await window.UrbanFlowData.authFetch(`/api/incidents?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Not allowed');
         showToast('Incident Deleted', 'Fake or resolved incident removed from database.');
       } catch (err) {
-        window.UrbanFlowData.deleteIncident(id);
-        showToast('Removed Locally', 'Incident removed from active display.');
+        showToast('Not Deleted', 'Could not delete this incident. Please sign in again and retry.');
       }
       fetchIncidentsFromDB();
     }
