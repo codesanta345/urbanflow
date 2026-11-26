@@ -153,6 +153,20 @@
             </div>
           </div>
 
+          <!-- Road condition (rain / fog / waterlogging) -->
+          <div class="preference-section">
+            <label for="conditionSelect"><i class="fa-solid fa-cloud-rain"></i> Road Condition:</label>
+            <div class="input-group" style="margin-bottom: 12px;">
+              <select id="conditionSelect">
+                <option value="normal">Normal</option>
+                <option value="light_rain">Light rain</option>
+                <option value="heavy_rain">Heavy rain</option>
+                <option value="fog">Fog</option>
+                <option value="waterlogging">Waterlogging</option>
+              </select>
+            </div>
+          </div>
+
           <button type="submit" class="btn-find-route" id="findRouteBtn">
             FIND ROUTE <i class="fa-solid fa-arrow-right"></i>
           </button>
@@ -285,7 +299,7 @@
         }
 
         window.UrbanFlowData.saveRouteQuery(fromVal, toVal, selectedPreference);
-        window.location.href = `route-details.html?from=${encodeURIComponent(fromVal)}&to=${encodeURIComponent(toVal)}&pref=${encodeURIComponent(selectedPreference)}`;
+        window.location.href = `route-details.html?from=${encodeURIComponent(fromVal)}&to=${encodeURIComponent(toVal)}&pref=${encodeURIComponent(selectedPreference)}&cond=${encodeURIComponent(document.getElementById('conditionSelect').value)}`;
       });
     });
 
