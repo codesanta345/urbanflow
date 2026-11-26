@@ -73,6 +73,21 @@
       <div class="route-options-panel">
         <h2 style="font-size: 18px; font-weight: 700; color: #fff;">Optimal Route Alternatives</h2>
 
+        <!-- Road condition estimator -->
+        <div style="background:#141524; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px 16px;">
+          <label for="conditionSelect" style="display:block; font-size:12px; font-weight:700; color:#A78BFA; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">
+            Road condition
+          </label>
+          <select id="conditionSelect" style="width:100%; padding:10px 12px; border-radius:8px; background:#0b0c18; color:#fff; border:1px solid rgba(255,255,255,0.15); font-size:14px;">
+                <option value="normal">Normal</option>
+                <option value="light_rain">Light rain</option>
+                <option value="heavy_rain">Heavy rain</option>
+                <option value="fog">Fog</option>
+                <option value="waterlogging">Waterlogging</option>
+          </select>
+          <p id="conditionNote" style="font-size:12px; color:var(--text-muted); margin:8px 0 0;">Estimates only, not exact.</p>
+        </div>
+
         <!-- Route A (Recommended) -->
         <div class="route-option-card selected" id="cardRouteA" onclick="selectRoute('fastest')">
           <span class="route-tag rec">Route A (Recommended)</span>
@@ -274,8 +289,60 @@
       document.getElementById('statusB').innerHTML = ROUTES.shortest.statusLabel;
       document.getElementById('statusC').innerHTML = ROUTES.avoidTolls.statusLabel;
 
+      initCondition(urlParams.get('cond'));
       selectRoute(prefText && ROUTES[prefText] ? prefText : 'fastest');
     });
+
+    // ---- Road condition estimates (rough values, not measured Patiala data) ----
+    const CONDITIONS = {
+      normal:       { label: 'Normal',       factor: 1.0,  note: 'Estimates only, not exact.' },
+      light_rain:   { label: 'Light rain',   factor: 1.1,  note: 'Light rain: traffic about 10% slower.' },
+      heavy_rain:   { label: 'Heavy rain',   factor: 1.3,  note: 'Heavy rain: traffic about 30% slower.' },
+      fog:          { label: 'Fog',          factor: 1.25, note: 'Fog: low visibility, about 25% slower.' },
+      waterlogging: { label: 'Waterlogging', factor: 2.0,  note: 'Waterlogging: flooded roads can double travel time.' }
+    };
+    const ROUTE_CARDS = { fastest: 'cardRouteA', shortest: 'cardRouteB', avoidTolls: 'cardRouteC' };
+
+    function initCondition(initial) {
+      Object.keys(ROUTES).forEach(k => {
+        ROUTES[k].baseMin = parseInt(ROUTES[k].estTime, 10);
+      });
+      const sel = document.getElementById('conditionSelect');
+      sel.value = CONDITIONS[initial] ? initial : 'normal';
+      sel.addEventListener('change', () => applyCondition(sel.value));
+      applyCondition(sel.value);
+    }
+
+    function applyCondition(condKey) {
+      const c = CONDITIONS[condKey] || CONDITIONS.normal;
+      document.getElementById('conditionNote').textContent = c.note;
+
+      Object.keys(ROUTES).forEach(k => {
+        const r = ROUTES[k];
+        const adjusted = Math.round(r.baseMin * c.factor);
+        const extra = adjusted - r.baseMin;
+        r.estTime = `${adjusted} min`;
+        r.totalTime = `${adjusted} min`;
+
+        const card = document.getElementById(ROUTE_CARDS[k]);
+        card.querySelector('.route-time-dist h3').textContent = r.estTime;
+
+        let delayEl = card.querySelector('.cond-delay');
+        if (!delayEl) {
+          delayEl = document.createElement('div');
+          delayEl.className = 'cond-delay';
+          delayEl.style.cssText = 'font-size:12px; margin-top:6px;';
+          card.appendChild(delayEl);
+        }
+        if (extra > 0) {
+          delayEl.style.color = '#f59e0b';
+          delayEl.textContent = `+${extra} min vs normal (${r.baseMin} min) \u2022 ${c.label}`;
+        } else {
+          delayEl.style.color = 'var(--text-muted)';
+          delayEl.textContent = `Normal conditions (${r.baseMin} min)`;
+        }
+      });
+    }
 
     function selectRoute(key) {
       const data = ROUTES[key] || ROUTES.fastest;
