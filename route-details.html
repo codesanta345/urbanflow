@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Route Options & Navigation | Urban Flow</title>
+  <title>Route Options &amp; Navigation | Urban Flow</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -18,7 +18,7 @@
     <a href="hub.html" class="nav-logo-link">
       <span>🚦</span> UrbanFlow
     </a>
-    <span class="nav-pill-role">Route Guidance</span>
+    <span class="nav-pill-role">Route &amp; Eco-Guidance</span>
 
     <div class="spacer"></div>
 
@@ -60,7 +60,10 @@
         </div>
       </div>
 
-      <div style="display: flex; align-items: center; gap: 12px;">
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <span id="ecoSavingsPill" style="background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.45); color: #6EE7B7; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;">
+          🌿 Calculating CO₂ Savings...
+        </span>
         <span style="font-size: 13px; color: var(--text-muted);">Mode:</span>
         <span class="hub-card-badge" id="displayPref">Fastest Route</span>
       </div>
@@ -69,61 +72,94 @@
     <!-- ===== ROUTE GRID (Options + Interactive Map) ===== -->
     <div class="route-grid">
       
-      <!-- Left Column: Route Options & Navigation (PDF Figure 2) -->
+      <!-- Left Column: Route Options & Navigation -->
       <div class="route-options-panel">
-        <h2 style="font-size: 18px; font-weight: 700; color: #fff;">Optimal Route Alternatives</h2>
+        <h2 style="font-size: 18px; font-weight: 700; color: #fff;">Optimal &amp; Low-Emission Alternatives</h2>
 
-        <!-- Road condition estimator -->
-        <div style="background:#141524; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px 16px;">
-          <label for="conditionSelect" style="display:block; font-size:12px; font-weight:700; color:#A78BFA; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">
-            Road condition
-          </label>
-          <select id="conditionSelect" style="width:100%; padding:10px 12px; border-radius:8px; background:#0b0c18; color:#fff; border:1px solid rgba(255,255,255,0.15); font-size:14px;">
-                <option value="normal">Normal</option>
-                <option value="light_rain">Light rain</option>
-                <option value="heavy_rain">Heavy rain</option>
-                <option value="fog">Fog</option>
-                <option value="waterlogging">Waterlogging</option>
-          </select>
-          <p id="conditionNote" style="font-size:12px; color:var(--text-muted); margin:8px 0 0;">Estimates only, not exact.</p>
+        <!-- Road condition & vehicle estimator -->
+        <div style="background:#141524; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+          <div>
+            <label for="conditionSelect" style="display:block; font-size:11px; font-weight:700; color:#A78BFA; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">
+              Road &amp; Weather Condition
+            </label>
+            <select id="conditionSelect" style="width:100%; padding:9px 12px; border-radius:8px; background:#0b0c18; color:#fff; border:1px solid rgba(255,255,255,0.15); font-size:13px;">
+              <option value="normal">Normal</option>
+              <option value="light_rain">Light rain</option>
+              <option value="heavy_rain">Heavy rain</option>
+              <option value="fog">Fog</option>
+              <option value="waterlogging">Waterlogging</option>
+            </select>
+            <p id="conditionNote" style="font-size:12px; color:var(--text-muted); margin:6px 0 0;">Estimates only, not exact.</p>
+          </div>
+
+          <div>
+            <label for="vehicleSelect" style="display:block; font-size:11px; font-weight:700; color:#38BDF8; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">
+              Vehicle Profile (CO₂ Footprint)
+            </label>
+            <select id="vehicleSelect" style="width:100%; padding:9px 12px; border-radius:8px; background:#0b0c18; color:#fff; border:1px solid rgba(255,255,255,0.15); font-size:13px;">
+              <option value="petrol_car">🚗 Petrol Car (155 g CO₂/km)</option>
+              <option value="two_wheeler">🛵 Two-Wheeler (35 g CO₂/km)</option>
+              <option value="cng_car">🚕 CNG Car (105 g CO₂/km)</option>
+              <option value="ev">⚡ Electric Vehicle - EV (72 g CO₂/km)</option>
+              <option value="diesel_suv">🚙 Diesel SUV (210 g CO₂/km)</option>
+            </select>
+          </div>
         </div>
 
-        <!-- Route A (Recommended) -->
+        <!-- Route A (Fastest) -->
         <div class="route-option-card selected" id="cardRouteA" onclick="selectRoute('fastest')">
-          <span class="route-tag rec">Route A (Recommended)</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="route-tag rec" id="tagRouteA">Route A (Recommended)</span>
+            <span id="co2RouteA" style="font-size:12px; font-weight:700; color:#38BDF8;">-- kg CO₂</span>
+          </div>
           <div class="route-time-dist">
             <h3>16 min</h3>
             <span>7.2 km</span>
           </div>
-          <div class="route-traffic-status">
-            <span class="traffic-dot moderate"></span>
-            <span id="statusA">Moderate Traffic</span>
+          <div class="route-traffic-status" style="justify-content:space-between;">
+            <span>
+              <span class="traffic-dot moderate"></span>
+              <span id="statusA">Moderate Traffic</span>
+            </span>
+            <span id="aqiRouteA" style="font-size:11px; color:#FBBF24;">1 Hotspot</span>
           </div>
         </div>
 
-        <!-- Route B -->
+        <!-- Route B (Shortest) -->
         <div class="route-option-card" id="cardRouteB" onclick="selectRoute('shortest')">
-          <span class="route-tag alt">Route B (Shortest Distance)</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="route-tag alt" id="tagRouteB">Route B (Shortest Distance)</span>
+            <span id="co2RouteB" style="font-size:12px; font-weight:700; color:#FBBF24;">-- kg CO₂</span>
+          </div>
           <div class="route-time-dist">
             <h3>21 min</h3>
             <span>6.4 km</span>
           </div>
-          <div class="route-traffic-status">
-            <span class="traffic-dot heavy"></span>
-            <span id="statusB">Heavy Traffic</span>
+          <div class="route-traffic-status" style="justify-content:space-between;">
+            <span>
+              <span class="traffic-dot heavy"></span>
+              <span id="statusB">Heavy Traffic</span>
+            </span>
+            <span id="aqiRouteB" style="font-size:11px; color:#FCA5A5;">2 Hotspots</span>
           </div>
         </div>
 
-        <!-- Route C -->
+        <!-- Route C (Low Traffic / Eco) -->
         <div class="route-option-card" id="cardRouteC" onclick="selectRoute('avoidTolls')">
-          <span class="route-tag alt">Route C (Low Traffic & Toll Free)</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="route-tag alt" id="tagRouteC">Route C (Low Traffic &amp; Eco)</span>
+            <span id="co2RouteC" style="font-size:12px; font-weight:700; color:#34D399;">-- kg CO₂</span>
+          </div>
           <div class="route-time-dist">
             <h3>24 min</h3>
             <span>9.1 km</span>
           </div>
-          <div class="route-traffic-status">
-            <span class="traffic-dot low"></span>
-            <span id="statusC">Low Traffic</span>
+          <div class="route-traffic-status" style="justify-content:space-between;">
+            <span>
+              <span class="traffic-dot low"></span>
+              <span id="statusC">Low Traffic</span>
+            </span>
+            <span id="aqiRouteC" style="font-size:11px; color:#34D399;">Clean Air (0 Hotspots)</span>
           </div>
         </div>
 
@@ -136,8 +172,11 @@
             <i class="fa-solid fa-map-location" style="color: var(--cyan-neon);"></i>
             <span id="mapRouteHeader">Dynamic Path Geometry &bull; Thapar Univ to Bus Stand</span>
           </div>
-          <div class="map-status-pill">
-            AI Traffic-Aware Routing Active
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span id="selectedRouteCo2Badge" style="font-size:12px; font-weight:700; color:#6EE7B7;">🌿 -- kg CO₂</span>
+            <div class="map-status-pill">
+              AI Traffic &amp; Eco Routing Active
+            </div>
           </div>
         </div>
         <div id="routeMap"></div>
@@ -153,13 +192,9 @@
     let routeMap = null;
     let activePolyline = null;
     let alternativePolylines = [];
-    let ROUTES = null; // computed fresh per query — see buildDynamicRoutes()
+    let ROUTES = null;
+    let activeRouteKey = 'fastest';
 
-    // Builds the 3 alternative routes (Fastest / Shortest / Avoid Tolls) as
-    // real polylines between the actual FROM/TO points the user searched,
-    // instead of a fixed Thapar-to-Bus-Stand path. Geometry comes from live
-    // OSRM road routing when reachable (the line then actually follows real
-    // streets), falling back to an approximate bowed curve otherwise.
     async function buildDynamicRoutes(fromCoord, toCoord, fromText, toText) {
       const bow = Math.min(Math.max(haversineKm(fromCoord, toCoord) * 0.15, 0.3), 3.5);
 
@@ -187,7 +222,6 @@
         return d;
       };
 
-      // Try live, road-following geometry first.
       const roadRoutes = await fetchRoadRoutes(fromCoord, toCoord);
       const usedLiveRouting = !!(roadRoutes && roadRoutes.length);
 
@@ -204,38 +238,38 @@
       const distC = usedLiveRouting && roadRoutes[2] ? roadRoutes[2].distanceKm : distOf(pathC);
 
       const timeA = usedLiveRouting ? Math.max(4, Math.round(roadRoutes[0].durationMin)) : Math.max(4, Math.round((distA / 32) * 60));
-      // B/C keep their heavier-traffic / toll-avoiding time multipliers even
-      // when their geometry comes straight from OSRM, since that's flavor
-      // the routing engine doesn't know about.
       const timeB = usedLiveRouting && roadRoutes[1] ? Math.max(4, Math.round(roadRoutes[1].durationMin * 1.15)) : Math.max(4, Math.round((distB / 19) * 60));
       const timeC = usedLiveRouting && roadRoutes[2] ? Math.max(4, Math.round(roadRoutes[2].durationMin * 1.05)) : Math.max(4, Math.round((distC / 27) * 60));
 
       return {
         fastest: {
-          name: 'Route A (Recommended)', tag: 'RECOMMENDED - FASTEST',
-          distance: `${distA.toFixed(1)} km`, estTime: `${timeA} min`, totalTime: `${timeA} min`,
-          trafficCondition: 'Moderate Traffic', trafficColor: '#f59e0b',
-          statusLabel: 'Moderate Traffic &bull; via Junction Point A & Bypass',
+          name: 'Route A (Fastest)', tag: 'FASTEST ROUTE',
+          distanceKm: distA, distance: `${distA.toFixed(1)} km`, estTime: `${timeA} min`, totalTime: `${timeA} min`,
+          trafficLevel: 'moderate', trafficCondition: 'Moderate Traffic', trafficColor: '#f59e0b',
+          hotspots: 1,
+          statusLabel: 'Moderate Traffic &bull; via Junction Point A &amp; Bypass',
           waypoints: [fromText, 'Junction Point A (Signal Priority)', 'Bypass Segment', toText],
           algorithm: 'Dijkstra / A* (Traffic-Weighted)',
           pathCoords: pathA
         },
         shortest: {
           name: 'Route B (Shortest Distance)', tag: 'SHORTEST DISTANCE',
-          distance: `${distB.toFixed(1)} km`, estTime: `${timeB} min`, totalTime: `${timeB} min`,
-          trafficCondition: 'Heavy Traffic', trafficColor: '#ef4444',
+          distanceKm: distB, distance: `${distB.toFixed(1)} km`, estTime: `${timeB} min`, totalTime: `${timeB} min`,
+          trafficLevel: 'heavy', trafficCondition: 'Heavy Traffic', trafficColor: '#ef4444',
+          hotspots: 2,
           statusLabel: 'Heavy Traffic &bull; via City Market Crossing (Delay +5m)',
           waypoints: [fromText, 'City Market Crossing', toText],
           algorithm: 'Dijkstra (Distance-Only)',
           pathCoords: pathB
         },
         avoidTolls: {
-          name: 'Route C (Low Traffic & Toll Free)', tag: 'AVOID TOLLS / LEAST TRAFFIC',
-          distance: `${distC.toFixed(1)} km`, estTime: `${timeC} min`, totalTime: `${timeC} min`,
-          trafficCondition: 'Low Traffic', trafficColor: '#10b981',
-          statusLabel: 'Low Traffic &bull; via Outer Ring Link (Toll Free)',
+          name: 'Route C (Low Traffic & Eco)', tag: 'LOW TRAFFIC / ECO CORRIDOR',
+          distanceKm: distC, distance: `${distC.toFixed(1)} km`, estTime: `${timeC} min`, totalTime: `${timeC} min`,
+          trafficLevel: 'low', trafficCondition: 'Low Traffic', trafficColor: '#10b981',
+          hotspots: 0,
+          statusLabel: 'Low Traffic &bull; via Outer Ring Link (Clean Air)',
           waypoints: [fromText, 'Outer Ring Link', 'South Peripheral Road', toText],
-          algorithm: 'A* with Avoid-Tolls Constraint',
+          algorithm: 'A* with Eco &amp; Low-Congestion Constraint',
           pathCoords: pathC
         }
       };
@@ -248,24 +282,44 @@
       const fromText = urlParams.get('from') || query.from;
       const toText = urlParams.get('to') || query.to;
       const prefText = urlParams.get('pref') || query.pref;
-      const cityKey = window.UrbanFlowData.getSelectedCityKey();
+      const cityKey = urlParams.get('city') || window.UrbanFlowData.getSelectedCityKey();
 
       document.getElementById('displayFrom').textContent = fromText;
       document.getElementById('displayTo').textContent = toText;
 
       let prefLabel = 'Fastest Route';
       if (prefText === 'shortest') prefLabel = 'Shortest Distance';
-      else if (prefText === 'avoidTolls') prefLabel = 'Avoid Tolls / Low Traffic';
+      else if (prefText === 'avoidTolls' || prefText === 'avoidHighTraffic') prefLabel = 'Low Traffic / Toll Free';
+      else if (prefText === 'eco' || prefText === 'clean_air') prefLabel = '🌿 Lowest Emissions (Eco)';
       document.getElementById('displayPref').textContent = prefLabel;
 
       const city = window.UrbanFlowData.getCityData(cityKey);
       routeMap = createLeafletMap('routeMap', city.lat, city.lon, 13);
 
+      // Render city road pollution & hotspot circles on route map
+      if (routeMap && window.UrbanFlowEmissions) {
+        const zones = window.UrbanFlowEmissions.getCityPollutionZones(cityKey);
+        zones.forEach(z => {
+          L.circle([z.lat, z.lon], {
+            color: z.color,
+            fillColor: z.color,
+            fillOpacity: z.isHotspot ? 0.32 : 0.16,
+            radius: z.isHotspot ? 420 : 280,
+            weight: 1.5
+          }).addTo(routeMap).bindPopup(`
+            <div style="color:#111827;">
+              <strong>${z.road}</strong><br>
+              CPCB AQI: <b>${z.aqi} (${z.category})</b><br>
+              Est. CO₂: ${z.co2KgHr} kg/hr
+            </div>
+          `);
+        });
+      }
+
       const shortFrom = fromText.split(',')[0].trim();
       const shortTo = toText.split(',')[0].trim();
       document.getElementById('mapRouteHeader').textContent = `Dynamic Path Geometry • ${shortFrom} to ${shortTo}`;
 
-      // Resolve real coordinates for whatever the user actually searched
       const [fromCoord, toCoord] = await Promise.all([
         geocodePlace(fromText, cityKey),
         geocodePlace(toText, cityKey)
@@ -289,19 +343,38 @@
       document.getElementById('statusB').innerHTML = ROUTES.shortest.statusLabel;
       document.getElementById('statusC').innerHTML = ROUTES.avoidTolls.statusLabel;
 
+      const vehicleSel = document.getElementById('vehicleSelect');
+      if (urlParams.get('vehicle')) {
+        vehicleSel.value = urlParams.get('vehicle');
+      }
+      vehicleSel.addEventListener('change', () => updateEmissionsForConditionAndVehicle());
+
       initCondition(urlParams.get('cond'));
-      selectRoute(prefText && ROUTES[prefText] ? prefText : 'fastest');
+
+      // Determine initial selected route (auto-select lowest-emission route when eco/clean_air chosen)
+      let initialRoute = 'fastest';
+      if (prefText === 'shortest') initialRoute = 'shortest';
+      else if (prefText === 'avoidTolls' || prefText === 'avoidHighTraffic') initialRoute = 'avoidTolls';
+      else if (prefText === 'eco' || prefText === 'clean_air') {
+        initialRoute = getLowestEmissionRouteKey();
+      }
+      selectRoute(initialRoute);
     });
 
-    // ---- Road condition estimates (rough values, not measured Patiala data) ----
+    // ---- Road condition estimates (weather + idling emission impact) ----
     const CONDITIONS = {
-      normal:       { label: 'Normal',       factor: 1.0,  note: 'Estimates only, not exact.' },
-      light_rain:   { label: 'Light rain',   factor: 1.1,  note: 'Light rain: traffic about 10% slower.' },
-      heavy_rain:   { label: 'Heavy rain',   factor: 1.3,  note: 'Heavy rain: traffic about 30% slower.' },
-      fog:          { label: 'Fog',          factor: 1.25, note: 'Fog: low visibility, about 25% slower.' },
-      waterlogging: { label: 'Waterlogging', factor: 2.0,  note: 'Waterlogging: flooded roads can double travel time.' }
+      normal:       { label: 'Normal',       factor: 1.0,  co2Mult: 1.0,  note: 'Estimates only, not exact.' },
+      light_rain:   { label: 'Light rain',   factor: 1.1,  co2Mult: 1.08, note: 'Light rain: traffic ~10% slower (+8% idling CO₂).' },
+      heavy_rain:   { label: 'Heavy rain',   factor: 1.3,  co2Mult: 1.22, note: 'Heavy rain: traffic ~30% slower (+22% idling CO₂).' },
+      fog:          { label: 'Fog',          factor: 1.25, co2Mult: 1.18, note: 'Fog: low visibility, ~25% slower (+18% idling CO₂).' },
+      waterlogging: { label: 'Waterlogging', factor: 2.0,  co2Mult: 1.48, note: 'Waterlogging: flooded roads double travel time (+48% idling CO₂).' }
     };
     const ROUTE_CARDS = { fastest: 'cardRouteA', shortest: 'cardRouteB', avoidTolls: 'cardRouteC' };
+    const ROUTE_UI = {
+      fastest:    { tagId: 'tagRouteA', co2Id: 'co2RouteA', baseTitle: 'Route A (Fastest)' },
+      shortest:   { tagId: 'tagRouteB', co2Id: 'co2RouteB', baseTitle: 'Route B (Shortest Distance)' },
+      avoidTolls: { tagId: 'tagRouteC', co2Id: 'co2RouteC', baseTitle: 'Route C (Low Traffic & Eco)' }
+    };
 
     function initCondition(initial) {
       Object.keys(ROUTES).forEach(k => {
@@ -336,20 +409,87 @@
         }
         if (extra > 0) {
           delayEl.style.color = '#f59e0b';
-          delayEl.textContent = `+${extra} min vs normal (${r.baseMin} min) \u2022 ${c.label}`;
+          delayEl.textContent = `+${extra} min vs normal (${r.baseMin} min) • ${c.label}`;
         } else {
           delayEl.style.color = 'var(--text-muted)';
           delayEl.textContent = `Normal conditions (${r.baseMin} min)`;
         }
       });
+
+      updateEmissionsForConditionAndVehicle();
+    }
+
+    function getLowestEmissionRouteKey() {
+      let bestKey = 'avoidTolls';
+      let minCo2 = Infinity;
+      Object.keys(ROUTES).forEach(k => {
+        if (typeof ROUTES[k].co2Kg === 'number' && ROUTES[k].co2Kg < minCo2) {
+          minCo2 = ROUTES[k].co2Kg;
+          bestKey = k;
+        }
+      });
+      return bestKey;
+    }
+
+    function updateEmissionsForConditionAndVehicle() {
+      if (!ROUTES || !window.UrbanFlowEmissions) return;
+      const condKey = document.getElementById('conditionSelect').value || 'normal';
+      const vehicleType = document.getElementById('vehicleSelect').value || 'petrol_car';
+      const condMult = (CONDITIONS[condKey] || CONDITIONS.normal).co2Mult;
+
+      let minCo2 = Infinity;
+      let maxCo2 = 0;
+
+      Object.keys(ROUTES).forEach(k => {
+        const r = ROUTES[k];
+        const baseCo2 = window.UrbanFlowEmissions.estimateTripCo2(r.distanceKm, r.trafficLevel, vehicleType, r.hotspots);
+        r.co2Kg = +(baseCo2 * condMult).toFixed(2);
+        if (r.co2Kg < minCo2) minCo2 = r.co2Kg;
+        if (r.co2Kg > maxCo2) maxCo2 = r.co2Kg;
+      });
+
+      const savedKg = +(maxCo2 - minCo2).toFixed(2);
+      const savedPct = maxCo2 > 0 ? Math.round((savedKg / maxCo2) * 100) : 0;
+      document.getElementById('ecoSavingsPill').textContent =
+        `🌿 Eco-Route Saves ${savedKg} kg CO₂ (${savedPct}% Lower Emissions)`;
+
+      Object.keys(ROUTES).forEach(k => {
+        const r = ROUTES[k];
+        const ui = ROUTE_UI[k];
+        const isLowest = r.co2Kg === minCo2;
+
+        const tagEl = document.getElementById(ui.tagId);
+        const co2El = document.getElementById(ui.co2Id);
+
+        if (isLowest) {
+          tagEl.className = 'route-tag rec';
+          tagEl.textContent = `🌿 ${ui.baseTitle} • Lowest Emissions`;
+          co2El.style.color = '#34D399';
+        } else {
+          tagEl.className = 'route-tag alt';
+          tagEl.textContent = ui.baseTitle;
+          co2El.style.color = r.trafficLevel === 'heavy' ? '#FCA5A5' : '#38BDF8';
+        }
+        co2El.textContent = `${r.co2Kg} kg CO₂`;
+      });
+
+      if (ROUTES[activeRouteKey]) {
+        document.getElementById('selectedRouteCo2Badge').textContent =
+          `🌿 Est. ${ROUTES[activeRouteKey].co2Kg} kg CO₂`;
+      }
     }
 
     function selectRoute(key) {
+      activeRouteKey = key;
       const data = ROUTES[key] || ROUTES.fastest;
 
       document.getElementById('cardRouteA').classList.toggle('selected', key === 'fastest');
       document.getElementById('cardRouteB').classList.toggle('selected', key === 'shortest');
       document.getElementById('cardRouteC').classList.toggle('selected', key === 'avoidTolls');
+
+      if (typeof data.co2Kg === 'number') {
+        document.getElementById('selectedRouteCo2Badge').textContent = `🌿 Est. ${data.co2Kg} kg CO₂`;
+      }
 
       if (routeMap) {
         if (activePolyline) routeMap.removeLayer(activePolyline);
