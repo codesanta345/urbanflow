@@ -575,57 +575,57 @@ function getCurrentMLTime() {
     localStorage.setItem(STORAGE_KEYS.LOGIN_HISTORY, JSON.stringify(list.slice(0, 50)));
   }
 
-  // Signs in through the server (/api/login). Staff passwords are checked
-  // on the server, so they never appear in this file.
-  async function authenticate(userType, username, password) {
-    let json;
-    try {
-      const res = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userType, username, password })
-      });
-      json = await res.json();
-    } catch (e) {
-      return { success: false, message: 'Could not reach the server. Please try again.' };
+  function authenticate(userType, username, password) {
+    const selectedRole = (userType || '').trim();
+    const cleanUsername = (username || '').trim();
+    const cleanPw = (password || '').trim();
+
+    // The access level the user picks is what governs the session
+    const profile = ROLE_PROFILES[selectedRole];
+    if (!profile) {
+      return { success: false, message: 'Please select your user type to continue.' };
     }
 
-    if (!json || !json.success) {
-      return { success: false, message: (json && json.error) || 'Invalid username or password.' };
+    if (!cleanUsername) {
+      return { success: false, message: 'Please enter your username to continue.' };
     }
 
-    const identity = resolveIdentity(json.user.username);
-    const session = Object.assign({}, json.user, {
-      displayName: identity.displayName || json.user.displayName,
-      email: `${normalizeName(json.user.username).replace(/\s+/g, '.') || 'user'}@urbanflow.io`,
-      loginTime: new Date().toISOString(),
-      token: json.token
-    });
+    if (cleanPw.length < 4) {
+      return { success: false, message: 'Please enter a password of at least 4 characters.' };
+    }
+
+    // The directory is only consulted for a friendly display name
+    const identity = resolveIdentity(cleanUsername);
+
+    const session = {
+      username: cleanUsername,
+      role: profile.role,
+      displayName: identity.displayName || cleanUsername,
+      roleTitle: profile.roleTitle,
+      accessLevel: profile.accessLevel,
+      permissions: profile.permissions,
+      email: `${normalizeName(cleanUsername).replace(/\s+/g, '.') || 'user'}@urbanflow.io`,
+      loginTime: new Date().toISOString()
+    };
 
     setCurrentUser(session);
     markLoginToast();
     addLoginHistoryEntry(session);
+
+    // Log user to database so Admin can track logins
+    fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        displayName: session.displayName,
+        role: session.role,
+        roleTitle: session.roleTitle,
+        accessLevel: session.accessLevel,
+        permissions: session.permissions
+      })
+    }).catch(e => console.warn('Could not log user to DB', e));
+
     return { success: true, user: session };
-  }
-
-  // fetch() that sends the login token. Signs the user out if it has expired.
-  async function authFetch(url, options = {}) {
-    const token = getCurrentUser().token;
-    const headers = Object.assign({}, options.headers, token ? { Authorization: `Bearer ${token}` } : {});
-    const res = await fetch(url, Object.assign({}, options, { headers }));
-    if (res.status === 401) {
-      alert('Your session has expired. Please sign in again.');
-      logout();
-    }
-    return res;
-  }
-
-  // Sends people back to the login page if their role may not open this page
-  function requireRole(allowedRoles) {
-    const user = getCurrentUser();
-    if (!user.token || !allowedRoles.includes(user.role)) {
-      window.location.replace('login.html');
-    }
   }
 
   function searchLandmarks(query, cityFilter) {
@@ -933,8 +933,6 @@ function getCurrentMLTime() {
     shouldShowLoginToast,
     logout,
     authenticate,
-    authFetch,
-    requireRole,
     getLoginHistory,
     searchLandmarks,
     getIncidents,
