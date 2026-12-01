@@ -3,4 +3,3 @@ START_PROJECT.bat
 node_modules/
 .DS_Store
 .vercel/
-.env

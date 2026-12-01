@@ -97,23 +97,6 @@
       100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
     
-    .photo-modal-img {
-      display: block;
-      width: 100%;
-      max-height: 70vh;
-      object-fit: contain;
-      border-radius: var(--radius-sm);
-      background: #0B0C10;
-    }
-    .photo-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 600;
-      color: #A5B4FC;
-    }
-
     .input-group input, .input-group select, .input-group textarea {
       background: #0B0C10 !important;
       color: #fff !important;
@@ -192,22 +175,6 @@
       </div>
     </div>
   </main>
-
-  <!-- PHOTO VERIFICATION MODAL -->
-  <div class="modal-backdrop" id="photoModal" onclick="if (event.target === this) closePhotoModal()">
-    <div class="admin-modal" style="max-width: 720px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 style="margin:0;" id="photoModalTitle">Incident Photo</h3>
-        <button onclick="closePhotoModal()" class="admin-action-btn" style="background:#334155; color:#fff; padding:4px 10px;">
-          <i class="fa-solid fa-xmark"></i> Close
-        </button>
-      </div>
-      <div id="photoModalBody" style="text-align:center; color:#94A3B8; padding:20px;">
-        <i class="fa-solid fa-spinner fa-spin"></i> Loading photo...
-      </div>
-      <div id="photoModalActions" style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;"></div>
-    </div>
-  </div>
 
   
 
@@ -290,10 +257,8 @@
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px dashed #E2E8F0;">
             <span style="font-size:11px; font-weight:600; color:${inc.status === 'Verified' ? '#059669' : '#D97706'};">
               • ${escapeHtml(inc.status || 'Reported')}
-              ${inc.hasPhoto ? `<span class="photo-tag" style="margin-left:8px;"><i class="fa-solid fa-${inc.photoSource === 'camera' ? 'camera' : 'upload'}"></i> ${inc.photoSource === 'camera' ? 'Camera photo' : 'Uploaded photo'}</span>` : ''}
             </span>
             <div class="incident-action-group">
-              ${inc.hasPhoto ? `<button onclick="viewPhoto('${id}')" class="admin-action-btn" style="background:#4F46E5; color:#fff; padding:4px 8px; font-size:11px;"><i class="fa-solid fa-image"></i> View Photo</button>` : '<span class="photo-tag" style="color:#94A3B8;"><i class="fa-solid fa-image"></i> No photo</span>'}
               ${inc.status !== 'Verified' ? `<button onclick="verifyIncident('${id}')" class="admin-action-btn success" style="padding:4px 8px; font-size:11px;"><i class="fa-solid fa-check"></i> Verify</button>` : ''}
               <button onclick="resolveIncident('${id}')" class="admin-action-btn danger" style="padding:4px 8px; font-size:11px;"><i class="fa-solid fa-trash"></i> Delete / Resolve</button>
             </div>
@@ -330,50 +295,9 @@
       fetchIncidentsFromDB();
     }
 
-    // ===== PHOTO VERIFICATION =====
-    const photoCache = {};
+    
 
-    async function viewPhoto(id) {
-      const inc = liveIncidents.find(i => String(i._id || i.id) === String(id)) || {};
-      document.getElementById('photoModalTitle').textContent = inc.title || 'Incident Photo';
-      const body = document.getElementById('photoModalBody');
-      const actions = document.getElementById('photoModalActions');
-      body.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading photo...';
-      actions.innerHTML = '';
-      document.getElementById('photoModal').classList.add('open');
-
-      try {
-        if (!photoCache[id]) {
-          const res = await window.UrbanFlowData.authFetch(`/api/incidents?photoId=${encodeURIComponent(id)}`);
-          const json = await res.json().catch(() => ({}));
-          if (!res.ok || !json.success) throw new Error(json.error || 'Could not load photo');
-          photoCache[id] = json.photo;
-        }
-        body.innerHTML = '';
-        const img = document.createElement('img');
-        img.className = 'photo-modal-img';
-        img.alt = 'Incident photo';
-        img.src = photoCache[id];
-        body.appendChild(img);
-
-        if (inc.status !== 'Verified') {
-          actions.innerHTML = `
-            <button onclick="closePhotoModal(); resolveIncident('${id}')" class="admin-action-btn danger"><i class="fa-solid fa-ban"></i> Fake – Delete</button>
-            <button onclick="closePhotoModal(); verifyIncident('${id}')" class="admin-action-btn success"><i class="fa-solid fa-check"></i> Photo OK – Verify</button>
-          `;
-        }
-      } catch (err) {
-        body.innerHTML = `<span style="color:#FCA5A5;">${escapeHtml(err.message)}</span>`;
-      }
-    }
-
-    function closePhotoModal() {
-      document.getElementById('photoModal').classList.remove('open');
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closePhotoModal();
-    });
+    
 
     function escapeHtml(str) {
       return (str || '').replace(/[&<>'"]/g,

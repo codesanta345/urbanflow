@@ -1,8 +1,7 @@
 /**
  * Urban Flow - Shared Data Store & State Management
  * Handles mock database, user sessions, preset city data,
- * route graph algorithms, live incidents, signal timings, ML predictions,
- * and road emission / AQI estimates.
+ * route graph algorithms, live incidents, signal timings, and ML predictions.
  */
 
 const UrbanFlowData = (() => {
@@ -228,110 +227,6 @@ const UrbanFlowData = (() => {
       incidentReports: 22,
       fromDefault: 'Indiranagar 100ft Road, Bengaluru',
       toDefault: 'Electronic City Phase 1 (Toll Gate), Bengaluru'
-    }
-  };
-
-  // "bengaluru" and "bangalore" both point to the same city.
-  // Non-enumerable so the city dropdown does not show Bengaluru twice.
-  Object.defineProperty(CITIES, 'bengaluru', { value: CITIES.bangalore, enumerable: false });
-
-  // Every landmark also exposes lat / lon (some pages read these instead of coords)
-  LANDMARKS.forEach(l => {
-    if (Array.isArray(l.coords)) {
-      l.lat = l.coords[0];
-      l.lon = l.coords[1];
-    }
-    if (!l.type) l.type = l.category;
-  });
-
-  // ============================================================
-  // ROAD POLLUTION ZONES (traffic volume per road segment)
-  // ============================================================
-  const ROAD_POLLUTION_ZONES = [
-    { id: 'pz_1', road: 'NH-44 Pan-India Corridor', city: 'patiala', lat: 30.3510, lon: 76.3680, vehiclesPerHr: 1720, lengthKm: 3.4 },
-    { id: 'pz_2', road: 'Road C (Main Bypass Highway)', city: 'patiala', lat: 30.3398, lon: 76.3869, vehiclesPerHr: 1480, lengthKm: 2.8 },
-    { id: 'pz_3', road: 'Phase 7 Interchange Chowk', city: 'patiala', lat: 30.3285, lon: 76.4012, vehiclesPerHr: 1240, lengthKm: 1.9 },
-    { id: 'pz_4', road: 'Leela Bhawan Market Junction', city: 'patiala', lat: 30.3342, lon: 76.3921, vehiclesPerHr: 960, lengthKm: 1.5 },
-    { id: 'pz_5', road: 'Lower Mall Road', city: 'patiala', lat: 30.3210, lon: 76.3845, vehiclesPerHr: 680, lengthKm: 2.1 },
-    { id: 'pz_6', road: 'Urban Estate Phase 2', city: 'patiala', lat: 30.3465, lon: 76.4180, vehiclesPerHr: 420, lengthKm: 1.6 },
-    { id: 'pz_7', road: 'Sector 17 Madhya Marg', city: 'chandigarh', lat: 30.7415, lon: 76.7827, vehiclesPerHr: 1380, lengthKm: 2.6 },
-    { id: 'pz_8', road: 'Connaught Place Outer Circle', city: 'delhi', lat: 28.6315, lon: 77.2167, vehiclesPerHr: 1850, lengthKm: 3.1 },
-    { id: 'pz_9', road: 'Bandra Kurla Complex Arterial', city: 'mumbai', lat: 19.0653, lon: 72.8687, vehiclesPerHr: 1790, lengthKm: 2.9 },
-    { id: 'pz_10', road: 'MG Road Central Corridor', city: 'bengaluru', lat: 12.9756, lon: 77.6066, vehiclesPerHr: 1620, lengthKm: 2.5 }
-  ];
-
-  // ============================================================
-  // EMISSION & AIR QUALITY ENGINE (CPCB National AQI + ARAI)
-  // ============================================================
-  window.UrbanFlowEmissions = {
-    FLEET_CO2_G_PER_KM: 142,
-    FLEET_NOX_G_PER_KM: 0.48,
-    FLEET_PM25_G_PER_KM: 0.065,
-
-    getCongestionMultiplier(vehiclesPerHour) {
-      if (vehiclesPerHour > 1500) return 1.75;
-      if (vehiclesPerHour > 1000) return 1.48;
-      if (vehiclesPerHour > 500)  return 1.22;
-      return 1.0;
-    },
-
-    getAqiCategory(aqi) {
-      if (aqi <= 50)  return { label: 'Good', color: '#10B981', badgeBg: 'rgba(16, 185, 129, 0.2)' };
-      if (aqi <= 100) return { label: 'Satisfactory', color: '#34D399', badgeBg: 'rgba(52, 211, 153, 0.2)' };
-      if (aqi <= 200) return { label: 'Moderate', color: '#F59E0B', badgeBg: 'rgba(245, 158, 11, 0.2)' };
-      if (aqi <= 300) return { label: 'Poor (Hotspot)', color: '#F97316', badgeBg: 'rgba(249, 115, 22, 0.22)' };
-      if (aqi <= 400) return { label: 'Very Poor (Hotspot)', color: '#EF4444', badgeBg: 'rgba(239, 68, 68, 0.22)' };
-      return { label: 'Severe (Hotspot)', color: '#DC2626', badgeBg: 'rgba(220, 38, 38, 0.28)' };
-    },
-
-    estimateSegmentEmissions(vehiclesPerHour, lengthKm = 1.8) {
-      const mult = this.getCongestionMultiplier(vehiclesPerHour);
-      const co2KgHr = +((vehiclesPerHour * lengthKm * this.FLEET_CO2_G_PER_KM * mult) / 1000).toFixed(2);
-      const noxGHr  = +(vehiclesPerHour * lengthKm * this.FLEET_NOX_G_PER_KM * mult).toFixed(1);
-      const pm25GHr = +(vehiclesPerHour * lengthKm * this.FLEET_PM25_G_PER_KM * mult).toFixed(1);
-
-      const aqi = Math.min(500, Math.round(68 + co2KgHr * 0.34));
-      const cat = this.getAqiCategory(aqi);
-      const isHotspot = aqi >= 201;
-
-      return {
-        co2KgHr,
-        noxGHr,
-        pm25GHr,
-        aqi,
-        category: cat.label,
-        color: cat.color,
-        badgeBg: cat.badgeBg,
-        isHotspot
-      };
-    },
-
-    estimateTripCo2(distanceKm, trafficLevel = 'moderate', vehicleType = 'petrol_car', hotspotPenalty = 0) {
-      const baseRates = {
-        two_wheeler: 35,
-        ev: 72,
-        cng_car: 105,
-        petrol_car: 155,
-        diesel_suv: 210
-      };
-      const trafficFactor =
-        trafficLevel === 'heavy' ? 1.38 :
-        trafficLevel === 'moderate' ? 1.15 : 1.0;
-
-      const hotspotFactor = 1 + hotspotPenalty * 0.14;
-      const totalGrams = distanceKm * (baseRates[vehicleType] || 155) * trafficFactor * hotspotFactor;
-      return +(totalGrams / 1000).toFixed(2);
-    },
-
-    getCityPollutionZones(cityKey) {
-      const rawKey = (cityKey || 'patiala').toLowerCase();
-      const key = rawKey === 'bangalore' ? 'bengaluru' : rawKey;
-      const zones = ROAD_POLLUTION_ZONES.filter(z => z.city === key);
-      const activeList = zones.length ? zones : ROAD_POLLUTION_ZONES.slice(0, 6);
-      return activeList.map(z => ({
-        ...z,
-        ...this.estimateSegmentEmissions(z.vehiclesPerHr, z.lengthKm)
-      }));
     }
   };
 
@@ -929,7 +824,7 @@ function getCurrentMLTime() {
   }
 
   function getCityData(key) {
-    return CITIES[(key || 'patiala').toLowerCase()] || CITIES['patiala'];
+    return CITIES[key] || CITIES['patiala'];
   }
 
   // Resolve a place name typed/selected by the user to map coordinates.
@@ -1032,7 +927,6 @@ function getCurrentMLTime() {
     getAccessMatrix,
     resolveIdentity,
     INTERSECTIONS,
-    ROAD_POLLUTION_ZONES,
     getCurrentUser,
     setCurrentUser,
     markLoginToast,

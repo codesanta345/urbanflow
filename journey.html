@@ -74,15 +74,10 @@
       </div>
     </div>
 
-    <!-- Traffic & Air Quality Overview Header -->
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
-      <h2 style="font-size: 20px; font-weight: 600; margin: 0; color: #fff;">
-        Traffic &amp; Air Quality Overview <span id="currentCityLabel" style="color: var(--cyan-neon); font-weight: 700;">— Patiala, Punjab</span>
-      </h2>
-      <div id="hotspotAlertPill" style="background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.45); color:#FCA5A5; padding:7px 14px; border-radius:999px; font-size:12px; font-weight:600;">
-        ⚠️ Scanning High-Pollution Hotspots...
-      </div>
-    </div>
+    <!-- Traffic Overview Stat Row (Matching Reference) -->
+    <h2 style="font-size: 20px; font-weight: 600; margin-bottom: 16px; color: #fff;">
+      Traffic Overview <span id="currentCityLabel" style="color: var(--cyan-neon); font-weight: 700;">— Patiala, Punjab</span>
+    </h2>
 
     <section class="stat-row">
       <div class="stat-card purple-theme">
@@ -97,13 +92,6 @@
         <div>
           <div class="stat-value" id="cityStatEta">18 min</div>
           <div class="stat-label">Estimated average time</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <span class="stat-emoji">🌫️</span>
-        <div>
-          <div class="stat-value" id="cityStatAqi">184 AQI</div>
-          <div class="stat-label" id="cityStatAqiLabel">Moderate &bull; Road CO₂ Load</div>
         </div>
       </div>
       <div class="stat-card">
@@ -151,20 +139,6 @@
             <input type="text" id="toInput" value="Patiala Bus Stand, Near Railway Road" placeholder="Pick a place or type (e.g. Bus Stand, Phase 7)..." required>
           </div>
 
-          <!-- Vehicle Type for CO2 Emission Estimation -->
-          <div class="preference-section">
-            <label for="vehicleSelect"><i class="fa-solid fa-car-side" style="color: var(--cyan-neon);"></i> Vehicle Type (CO₂ Estimation):</label>
-            <div class="input-group" style="margin-bottom: 12px;">
-              <select id="vehicleSelect">
-                <option value="petrol_car" selected>🚗 Petrol Car (155 g CO₂/km)</option>
-                <option value="two_wheeler">🛵 Two-Wheeler / Scooter (35 g CO₂/km)</option>
-                <option value="cng_car">🚕 CNG Car (105 g CO₂/km)</option>
-                <option value="ev">⚡ Electric Vehicle - EV (72 g CO₂/km)</option>
-                <option value="diesel_suv">🚙 Diesel SUV / MUV (210 g CO₂/km)</option>
-              </select>
-            </div>
-          </div>
-
           <!-- Travel Preferences -->
           <div class="preference-section">
             <label><i class="fa-solid fa-sliders"></i> Travel Preference:</label>
@@ -172,8 +146,6 @@
             <div class="input-group" style="margin-bottom: 12px;">
               <select id="prefSelect">
                 <option value="fastest" selected>⚡ Fastest Route (Traffic-Aware)</option>
-                <option value="eco">🌿 Lowest Emissions (Eco-Route)</option>
-                <option value="clean_air">💨 Avoid High-Pollution Hotspots</option>
                 <option value="shortest">📏 Shortest Distance (Dijkstra Min Km)</option>
                 <option value="avoidTolls">💵 Avoid Tolls / Low Congestion</option>
                 <option value="avoidHighTraffic">🛡️ Avoid High Traffic Corridors</option>
@@ -199,18 +171,6 @@
             FIND ROUTE <i class="fa-solid fa-arrow-right"></i>
           </button>
         </form>
-
-        <!-- Road Air Quality Scale Legend -->
-        <div style="margin-top: 16px; padding: 12px 14px; background: rgba(15, 23, 42, 0.65); border-radius: 10px; border: 1px solid rgba(255,255,255,0.08);">
-          <div style="font-size: 11px; font-weight: 700; color: #E2E8F0; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px;">
-            CPCB Road Air Quality Zones
-          </div>
-          <div style="display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: #CBD5E1;">
-            <span><i class="fa-solid fa-circle" style="color: #10B981;"></i> Good (0–100)</span>
-            <span><i class="fa-solid fa-circle" style="color: #F59E0B;"></i> Moderate (101–200)</span>
-            <span><i class="fa-solid fa-circle" style="color: #EF4444;"></i> Hotspot (201+)</span>
-          </div>
-        </div>
       </div>
 
       <!-- Right Card: Live Interactive Leaflet Map with Zoom In/Out -->
@@ -220,14 +180,8 @@
             <i class="fa-solid fa-map" style="color: var(--purple-vibrant);"></i>
             <span id="mapHeaderTitle">Live Map View &bull; Patiala, Punjab</span>
           </div>
-          <div style="display:flex; align-items:center; gap:12px;">
-            <label style="font-size:12px; color:#CBD5E1; display:flex; align-items:center; gap:6px; cursor:pointer;">
-              <input type="checkbox" id="togglePollutionLayer" checked onchange="renderPollutionOverlays(currentCityKey)">
-              Pollution Zones
-            </label>
-            <div class="map-status-pill">
-              Interactive OpenStreetMap Engine (Zoom In / Out)
-            </div>
+          <div class="map-status-pill">
+            Interactive OpenStreetMap Engine (Zoom In / Out)
           </div>
         </div>
 
@@ -242,7 +196,6 @@
   <script>
     let mapInstance = null;
     let cityMarker = null;
-    let pollutionLayerGroup = null;
     let currentCityKey = 'patiala';
     let selectedPreference = 'fastest';
 
@@ -253,12 +206,10 @@
       mapInstance = createLeafletMap('leafletMap', defaultData.lat, defaultData.lon, defaultData.zoom);
 
       if (mapInstance) {
-        pollutionLayerGroup = L.layerGroup().addTo(mapInstance);
         cityMarker = L.marker([defaultData.lat, defaultData.lon], {
           icon: createCustomPin('#8B5CF6', '📍')
         }).addTo(mapInstance);
-        cityMarker.bindPopup(`<b>${defaultData.fullName}</b><br>Live Traffic &amp; Air Quality Monitoring Active`).openPopup();
-        renderPollutionOverlays('patiala');
+        cityMarker.bindPopup(`<b>${defaultData.fullName}</b><br>Live Traffic Monitoring Active`).openPopup();
       }
 
       // 2. Setup City Chips
@@ -301,6 +252,7 @@
       });
 
       searchInput.addEventListener('keydown', (e) => {
+        // The dropdown handles Enter when an option is highlighted
         if (e.key === 'Enter' && !e.defaultPrevented) {
           handleCitySearch(searchInput.value);
         }
@@ -330,17 +282,16 @@
 
       // 6. Preferences Sync
       const prefSelect = document.getElementById('prefSelect');
+
       prefSelect.addEventListener('change', () => {
         selectedPreference = prefSelect.value;
       });
 
-      // 7. Journey Submission (passes vehicle & emission preference to route-details.html)
+      // 7. Journey Submission
       document.getElementById('journeyForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const fromVal = document.getElementById('fromInput').value.trim();
         const toVal = document.getElementById('toInput').value.trim();
-        const vehicleVal = document.getElementById('vehicleSelect').value;
-        const condVal = document.getElementById('conditionSelect').value;
 
         if (!fromVal || !toVal) {
           alert('Please enter both FROM and TO locations.');
@@ -348,10 +299,11 @@
         }
 
         window.UrbanFlowData.saveRouteQuery(fromVal, toVal, selectedPreference);
-        window.location.href = `route-details.html?from=${encodeURIComponent(fromVal)}&to=${encodeURIComponent(toVal)}&city=${encodeURIComponent(currentCityKey)}&pref=${encodeURIComponent(selectedPreference)}&cond=${encodeURIComponent(condVal)}&vehicle=${encodeURIComponent(vehicleVal)}`;
+        window.location.href = `route-details.html?from=${encodeURIComponent(fromVal)}&to=${encodeURIComponent(toVal)}&pref=${encodeURIComponent(selectedPreference)}&cond=${encodeURIComponent(document.getElementById('conditionSelect').value)}`;
       });
     });
 
+    // Keep the preset city chips in sync when a city is picked from the dropdown
     function setActiveChip(cityKey) {
       document.querySelectorAll('.chip').forEach(chip => {
         chip.classList.toggle('active', chip.getAttribute('data-city') === cityKey);
@@ -364,7 +316,7 @@
       if (!data) return;
 
       window.UrbanFlowData.setSelectedCityKey(cityKey);
-      applyCityData(data, cityKey);
+      applyCityData(data);
     }
 
     function handleCitySearch(query) {
@@ -372,8 +324,7 @@
       geocodeCity(
         query,
         (cityData) => {
-          currentCityKey = query.trim().toLowerCase();
-          applyCityData(cityData, currentCityKey);
+          applyCityData(cityData);
         },
         (errMsg) => {
           alert(errMsg);
@@ -381,7 +332,7 @@
       );
     }
 
-    function applyCityData(data, cityKey) {
+    function applyCityData(data) {
       document.getElementById('citySearchInput').value = data.name || data.fullName || '';
       document.getElementById('currentCityLabel').textContent = `— ${data.fullName || data.name}`;
       document.getElementById('mapHeaderTitle').textContent = `Live Map View • ${data.fullName || data.name}`;
@@ -398,85 +349,10 @@
         mapInstance.setView([data.lat, data.lon], data.zoom || 13);
         if (cityMarker) {
           cityMarker.setLatLng([data.lat, data.lon]);
-          cityMarker.bindPopup(`<b>${data.fullName || data.name}</b><br>Live Congestion &amp; Air Quality Monitored`).openPopup();
+          cityMarker.bindPopup(`<b>${data.fullName || data.name}</b><br>Live Congestion Monitored`).openPopup();
         }
-        renderPollutionOverlays(cityKey || currentCityKey, data.lat, data.lon);
         setTimeout(() => mapInstance.invalidateSize(), 200);
       }
-    }
-
-    function renderPollutionOverlays(cityKey, fallbackLat, fallbackLon) {
-      if (!mapInstance || !pollutionLayerGroup || !window.UrbanFlowEmissions) return;
-      pollutionLayerGroup.clearLayers();
-
-      let zones = window.UrbanFlowEmissions.getCityPollutionZones(cityKey);
-
-      // If user searched a custom city not in preset list, generate 3 localized road zones around its coordinates
-      const knownKeys = ['patiala', 'chandigarh', 'delhi', 'new delhi', 'mumbai', 'bangalore', 'bengaluru'];
-      if (!knownKeys.includes((cityKey || '').toLowerCase()) && fallbackLat && fallbackLon) {
-        const offsets = [
-          { name: 'Central Arterial Junction', dLat: 0.006, dLon: -0.005, vph: 1560, len: 2.4 },
-          { name: 'Ring Road Bypass Corridor', dLat: -0.008, dLon: 0.009, vph: 1120, len: 2.1 },
-          { name: 'Station / Market Spine', dLat: 0.003, dLon: 0.007, vph: 740, len: 1.6 }
-        ];
-        zones = offsets.map((o, i) => ({
-          id: `custom_pz_${i}`,
-          road: o.name,
-          lat: fallbackLat + o.dLat,
-          lon: fallbackLon + o.dLon,
-          vehiclesPerHr: o.vph,
-          lengthKm: o.len,
-          ...window.UrbanFlowEmissions.estimateSegmentEmissions(o.vph, o.len)
-        }));
-      }
-
-      // Update City AQI Stat Card & Hotspot Alert Pill
-      const avgAqi = Math.round(zones.reduce((s, z) => s + z.aqi, 0) / zones.length);
-      const avgCat = window.UrbanFlowEmissions.getAqiCategory(avgAqi);
-      document.getElementById('cityStatAqi').textContent = `${avgAqi} AQI`;
-      document.getElementById('cityStatAqi').style.color = avgCat.color;
-      document.getElementById('cityStatAqiLabel').innerHTML = `${avgCat.label} &bull; Road CO₂ Load`;
-
-      const hotspots = zones.filter(z => z.isHotspot);
-      const alertPill = document.getElementById('hotspotAlertPill');
-      if (hotspots.length > 0) {
-        alertPill.style.background = 'rgba(239,68,68,0.16)';
-        alertPill.style.borderColor = 'rgba(239,68,68,0.45)';
-        alertPill.style.color = '#FCA5A5';
-        alertPill.innerHTML = `⚠️ ${hotspots.length} High-Pollution Hotspot${hotspots.length > 1 ? 's' : ''} (${hotspots[0].road})`;
-      } else {
-        alertPill.style.background = 'rgba(16,185,129,0.16)';
-        alertPill.style.borderColor = 'rgba(16,185,129,0.45)';
-        alertPill.style.color = '#6EE7B7';
-        alertPill.innerHTML = '✅ Air Quality Satisfactory — No Severe Hotspots';
-      }
-
-      if (!document.getElementById('togglePollutionLayer').checked) return;
-
-      zones.forEach(z => {
-        const circle = L.circle([z.lat, z.lon], {
-          color: z.color,
-          fillColor: z.color,
-          fillOpacity: z.isHotspot ? 0.34 : 0.22,
-          radius: z.isHotspot ? 460 : 320,
-          weight: z.isHotspot ? 2.5 : 1.5
-        });
-
-        circle.bindPopup(`
-          <div style="color:#111827; min-width:210px;">
-            <strong style="font-size:14px;">${z.road}</strong>
-            ${z.isHotspot ? '<div style="background:#FEE2E2;color:#B91C1C;font-weight:700;font-size:11px;padding:2px 6px;border-radius:4px;margin:4px 0;">⚠️ HIGH-POLLUTION HOTSPOT</div>' : ''}
-            <div style="font-size:12px; margin-top:4px; line-height:1.5;">
-              <strong>CPCB AQI:</strong> <span style="color:${z.color};font-weight:700;">${z.aqi} (${z.category})</span><br>
-              <strong>Traffic Density:</strong> ${z.vehiclesPerHr.toLocaleString()} veh/hr<br>
-              <strong>Est. CO₂ Output:</strong> ${z.co2KgHr} kg/hr<br>
-              <strong>Est. NOₓ / PM₂.₅:</strong> ${z.noxGHr} g/hr &bull; ${z.pm25GHr} g/hr
-            </div>
-          </div>
-        `);
-
-        circle.addTo(pollutionLayerGroup);
-      });
     }
   </script>
 </body>
